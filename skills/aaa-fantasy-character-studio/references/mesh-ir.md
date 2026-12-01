@@ -1,0 +1,13 @@
+# MeshIR v1 native compiler
+
+Run in verified platform-hosted Python: `python scripts/native_mesh.py source/character.json export/character.glb --report evidence/compiler.json`. Standard library, no network or packages. Preserve source JSON, procedural authoring code and texture files. assets/mesh-fixture.json is the legacy tiny compiler regression, not a body base.
+
+- version: 1; axes: Y_UP_Z_FORWARD_METERS. Meters, right-handed, Y up, +Z forward. Lock scale and reference cameras.
+- materials: unique id, optional base_color RGBA linear [0,1], metallic, roughness, double_sided, alpha_mode OPAQUE/MASK/BLEND, alpha_cutoff. Relative PNG/JPEG textures: base_color, orm (R=AO, G=roughness, B=metallic), normal, ao, emissive. UV0 glTF convention. Actual maps authored separately.
+- joints: unique parent-before-child id, parent null/earlier id, local translation; one root. Identity bind rotation/scale only. Explicit normalized per-vertex weights 1-4 positive influences. No automatic rig solver.
+- parts: id, material, kind mesh or loft. Mesh positions XYZ, faces ordered triangles/convex quads, UV per vertex, optional weights and smooth_seams for coincident split vertex pairs. Lofts: explicit corresponding rings, optional reverse_winding/ring_weights; seam duplicates UV, ends open unless separately capped. Use coherent explicit meshes for anatomical junctions, eyelids, face and hands. Compiler triangulates quads on 0-2 diagonal. Scalp selection uses explicit original face indices only; see body-hair.md.
+- animations: name and tracks, joint id, path rotation XYZW quaternion or translation XYZ, increasing times and values, LINEAR; explicit authored clips only.
+
+Renderer: `python scripts/render_clay.py export/character.glb renders/bind --size 384 --camera-from accepted/views.json` (omit camera-from for first run). Fixed-scale five views, actual native GLB triangles, no arbitrary transformed GLB, textures/PBR, smooth normals or animation.
+
+Limits: 600k vertices, 300k triangles, 256 joints, 32 MiB texture budget, 100 MiB source; tighten for available resources. Reject invalid indices, many degenerates, folded quads, nonmanifold indexed edges, bad UV range/seams/weights; does not detect general UV overlap/self-intersection. Supports real GLB positions/normals/UV, materials, embedded textures, skin and clips. No automatic remeshing/unwrap/baking/tangents/rigging/physics. `inspect_glb.py` is limited; use independent validator/reimport and actual target engine. `verify_export.py` validates exact selected scalp against native GLB only. Compiler COMPILED_ONLY and rest handoff PASS are not release. Keep stable parts and hashes; gates require independent visual/technical evidence.
